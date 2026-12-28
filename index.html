@@ -1698,6 +1698,90 @@ async function lookup(){
   }catch(e){out.textContent='Lookup needs signal.'}
 }
 
+// ---- add your own exercise ----
+const beforeExtra=renderWorkoutTab;
+renderWorkoutTab=function(){
+  beforeExtra();
+  const d=document.getElementById('workoutDate').value,list=document.getElementById('exerciseList');
+  const extras=state.workouts[d]?._extra||[];
+  extras.forEach(x=>{
+    const prev=getPreviousSession(x.id,d),log=state.workouts[d][x.id]||[];
+    const inp=(i,k,ph)=>`<input inputmode="decimal" placeholder="${ph}" value="${esc(log[i]?.[k])}" oninput="updateSet('${x.id}',${i},'${k}',this.value)" class="w-full bg-[#0d1117] border border-[#30363d] rounded-xl px-2 py-2 text-center">`;
+    list.appendChild(el('div',`<h3 class="text-sm font-bold">Added: ${esc(x.name)}</h3>${[0,1,2].map(i=>`<div class="flex gap-2">${inp(i,'kg','kg')}${inp(i,'reps','reps')}</div>`).join('')}<p class="text-[11px] text-[#8b949e]">${prev?'Last: '+prev.sets.map(s=>`${esc(s?.kg||'-')}×${esc(s?.reps||'-')}`).join(', '):'No previous log yet'}</p><button class="${BTN}" onclick="confirmTap(this,()=>removeExtra('${x.id}'))">Remove</button>`,CARD));
+  });
+  const ideas=['DB Bicep Curl','Hammer Curl','Triceps Pushdown','Lateral Raise','Calf Raise','Ab Crunch','Push-Ups'];
+  list.appendChild(el('div',`<h3 class="text-sm font-bold">Add an exercise</h3><input id="extraName" list="ideas" placeholder="e.g. DB Bicep Curl" class="w-full bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2"><datalist id="ideas">${ideas.map(n=>`<option value="${n}">`).join('')}</datalist><button class="${BTN} w-full" onclick="addExtra()">+ Add to this session</button>`,CARD));
+};
+function addExtra(){
+  const name=document.getElementById('extraName').value.trim(),d=document.getElementById('workoutDate').value;
+  const id='x_'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+  if(id.length<4)return showToast('Type the exercise name.',true);
+  const day=state.workouts[d]||(state.workouts[d]={});
+  day._extra=day._extra||[];
+  if(!day._extra.some(x=>x.id===id))day._extra.push({id,name});
+  saveState();renderWorkoutTab();
+}
+function removeExtra(id){
+  const day=state.workouts[document.getElementById('workoutDate').value];
+  day._extra=day._extra.filter(x=>x.id!==id);delete day[id];saveState();renderWorkoutTab();
+}
+
+// ---- strength progress by month ----
+function liftNames(){
+  const names={};
+  Object.values(ROUTINES).forEach(w=>Object.values(w).forEach(l=>l.forEach(x=>names[x.id]=x.name)));
+  Object.keys(names).forEach(id=>(P[SLOT[id]]?.[2]||[]).forEach((a,i)=>names[id+'__'+i]=a.split('|')[0]));
+  Object.values(state.workouts).forEach(day=>(day._extra||[]).forEach(x=>names[x.id]=x.name));
+  return names;
+}
+const prog=el('div',`<h2 class="text-sm font-bold">Strength progress</h2><p class="text-xs text-[#8b949e]">Heaviest weight logged with reps, each month.</p><select id="liftPick" class="w-full bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2"></select><div id="liftOut" class="space-y-2"></div>`,CARD);
+document.getElementById('tab-weight').appendChild(prog);
+let lifts={};
+function drawProgress(){
+  const names=liftNames(),pick=document.getElementById('liftPick'),was=pick.value;
+  lifts={};
+  Object.keys(state.workouts).sort().forEach(d=>Object.entries(state.workouts[d]).forEach(([id,sets])=>{
+    if(!names[id])return;
+    const best=Math.max(0,...sets.filter(s=>s&&parseFloat(s.reps)>0).map(s=>parseFloat(s.kg)||0));
+    if(!best)return;
+    const n=names[id].replace(/^[^:]+:\s*/,''),m=d.slice(0,7);
+    (lifts[n]=lifts[n]||{})[m]=Math.max(lifts[n][m]||0,best);
+  }));
+  pick.innerHTML=Object.keys(lifts).sort().map(n=>`<option>${esc(n)}</option>`).join('');
+  if(lifts[was])pick.value=was;
+  showLift();
+}
+function showLift(){
+  const data=lifts[document.getElementById('liftPick').value],out=document.getElementById('liftOut');
+  if(!data){out.innerHTML='<p class="text-xs">Log a weight and reps to start tracking.</p>';return}
+  const months=Object.keys(data).sort(),max=Math.max(...Object.values(data)),diff=data[months[months.length-1]]-data[months[0]];
+  out.innerHTML=`<p class="text-sm font-bold text-[#3fb950]">${diff>=0?'+':''}${+diff.toFixed(2)}kg since ${months[0]}</p>`+months.map(m=>`<div class="text-xs"><div class="flex justify-between"><span>${new Date(m+'-15').toLocaleDateString('en-GB',{month:'short',year:'numeric'})}</span><span>${data[m]}kg</span></div><div class="h-2.5 rounded-full bg-[#58a6ff]" style="width:${data[m]/max*100}%"></div></div>`).join('');
+}
+document.getElementById('liftPick').onchange=showLift;
+const beforeProg=renderWeightAndMeasTab;
+renderWeightAndMeasTab=function(){beforeProg();drawProgress()};
+
+// ---- food search by name (database asks: no search-as-you-type, max 10 a minute) ----
+const q=el('div',`<div class="flex gap-2"><input id="foodQ" list="pastFoods" placeholder="e.g. tuna chunks in water" class="flex-1 bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2"><button id="foodGo" class="${BTN}">Search</button></div><datalist id="pastFoods"></datalist><div id="hits" class="space-y-2"></div>`,'space-y-2');
+scan.querySelector('h2').textContent='🔎 Find a food';
+scan.querySelector('h2').after(q);
+const qi=document.getElementById('foodQ');
+qi.onfocus=()=>{const n=new Set(Object.values(state.foods).flat().map(f=>f.name));document.getElementById('pastFoods').innerHTML=[...n].map(x=>`<option value="${esc(x)}">`).join('')};
+qi.onkeydown=e=>{if(e.key==='Enter')searchFood()};
+document.getElementById('foodGo').onclick=searchFood;
+async function searchFood(){
+  const text=qi.value.trim(),hits=document.getElementById('hits');if(!text)return;
+  const past=Object.values(state.foods).flat().find(f=>f.name===text);
+  if(past){pushFoodEntry(past.name,past.cals,past.prot);showToast('Added');qi.value='';return}
+  hits.textContent='Searching…';
+  try{
+    const r=await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=8&sort_by=unique_scans_n&fields=code,product_name,brands&search_terms='+encodeURIComponent(text));
+    const found=(await r.json()).products.filter(x=>x.code&&x.product_name);
+    hits.innerHTML=found.length?found.map(x=>`<button class="${BTN} w-full text-left" data-c="${esc(x.code)}">${esc(x.product_name)}<br><span class="font-normal">${esc(x.brands)}</span></button>`).join(''):'Nothing found. Try fewer words, or use "Add a food".';
+    hits.querySelectorAll('button').forEach(b=>b.onclick=()=>{document.getElementById('code').value=b.dataset.c;hits.innerHTML='';lookup()});
+  }catch(e){hits.textContent='Search did not respond. Check signal and try again in a minute.'}
+}
+
 // ---- starting weight ----
 const sw=el('div',`<label class="block text-[11px] text-[#8b949e]">Starting weight (kg)<input id="startKg" type="number" step="0.1" class="w-full bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2 text-white"></label><button class="${BTN} w-full">Set starting weight</button>`,'space-y-2');
 document.getElementById('profileHeight').closest('.rounded-2xl').appendChild(sw);
