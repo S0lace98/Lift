@@ -280,16 +280,7 @@ input.text-sm{font-size:16px}
           <label for="workoutDate" class="text-xs font-semibold text-[#8b949e]">Session Date:</label>
           <input type="date" id="workoutDate" class="bg-[#0d1117] border border-[#30363d] text-white text-sm font-medium rounded-xl px-3 py-2 flex-1 max-w-[190px] focus:outline-none focus:border-[#58a6ff]" />
         </div>
-        <!-- 1-Tap Session Context Tag -->
-        <div class="pt-1">
-          <div class="text-[11px] font-semibold text-[#8b949e] mb-1.5">Session Context (1-tap):</div>
-          <div class="grid grid-cols-3 gap-1.5">
-            <button id="ctx-Off-Shift" onclick="setSessionContext('Off-Shift')" class="py-2 px-1 rounded-xl text-[11px] font-bold border transition">Off-Shift</button>
-            <button id="ctx-Post-Shift" onclick="setSessionContext('Post-Shift')" class="py-2 px-1 rounded-xl text-[11px] font-bold border transition">Post-Shift</button>
-            <button id="ctx-Low Sleep" onclick="setSessionContext('Low Sleep')" class="py-2 px-1 rounded-xl text-[11px] font-bold border transition">Low Sleep</button>
-          </div>
         </div>
-      </div>
 
       <!-- Rest Timer -->
       <div class="bg-[#161b22] border border-[#30363d] rounded-2xl p-3 flex flex-col gap-2">
@@ -926,7 +917,7 @@ input.text-sm{font-size:16px}
         card.className = 'bg-[#161b22] border border-[#30363d] rounded-2xl p-3.5 space-y-2.5';
 
         const prevSummary = prev
-          ? `Last (${prev.date}${prev.context ? ' • ' + prev.context : ''}): ` + prev.sets.map(s => `${s?.kg || '-'}×${s?.reps || '-'}`).join(', ')
+          ? `Last (${prev.date}): ` + prev.sets.map(s => `${s?.kg || '-'}×${s?.reps || '-'}`).join(', ')
           : (ex.anchor ? `Anchor: ${ex.anchor}` : 'No previous log yet');
 
         let setsHtml = '';
@@ -1377,6 +1368,7 @@ input.text-sm{font-size:16px}
 
     function saveProfile() {
       state.profile = {
+        ...state.profile,
         height: document.getElementById('profileHeight').value,
         wedding: document.getElementById('profileWedding').value,
         creatine: document.getElementById('profileCreatine').value
@@ -1491,5 +1483,189 @@ input.text-sm{font-size:16px}
       renderHypeTab();
     });
   </script>
+<script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
+const BASE='https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/';
+// pattern: [rest note, name in demo library, alternatives "Shown name|library name"]
+const P={
+ legpress:['Rest 90–120s','Leg Press',['Hack Squat|Hack Squat','Goblet Squat|Goblet Squat','DB Split Squat|Split Squat with Dumbbells']],
+ hack:['Rest 120s','Hack Squat',['Seated Leg Press|Leg Press','Smith Machine Squat|Smith Machine Squat','Goblet Squat|Goblet Squat']],
+ fly:['Rest 60–90s','Low Cable Crossover',['Pec Fly Machine|Butterfly','Incline DB Flyes|Incline Dumbbell Flyes','Cable Crossover|Cable Crossover']],
+ flypress:['Rest 60–90s','Incline Dumbbell Flyes',['Low-to-High Cable Flyes|Low Cable Crossover','Pec Fly Machine|Butterfly','Incline DB Press|Incline Dumbbell Press']],
+ row:['Rest 90s','Seated Cable Rows',['Two-DB Bent-Over Rows|Bent Over Two-Dumbbell Row','One-Arm DB Row|One-Arm Dumbbell Row','T-Bar Row|Lying T-Bar Row']],
+ dbrow:['Rest 90s','Bent Over Two-Dumbbell Row',['Seated Cable Row|Seated Cable Rows','One-Arm DB Row|One-Arm Dumbbell Row','T-Bar Row|Lying T-Bar Row']],
+ lateral:['Rest 60s','Side Lateral Raise',['Cable Lateral Raise|Cable Seated Lateral Raise','Seated DB Lateral Raise|Seated Side Lateral Raise','Upright Cable Row|Upright Cable Row']],
+ hammer:['Rest 60s','Hammer Curls',['Rope Hammer Curl|Cable Hammer Curls - Rope Attachment','EZ-Bar Curl|EZ-Bar Curl','DB Curl|Dumbbell Bicep Curl']],
+ curl:['Rest 60s','Standing Biceps Cable Curl',['DB Curl|Dumbbell Bicep Curl','Hammer Curl|Hammer Curls','Machine Curl|Machine Bicep Curl']],
+ incline:['Rest 120s','Incline Dumbbell Press',['Smith Incline Press|Smith Machine Incline Bench Press','Barbell Incline Press|Barbell Incline Bench Press - Medium Grip','Flat DB Press|Dumbbell Bench Press']],
+ press:['Rest 90–120s','Machine Bench Press',['Flat DB Press|Dumbbell Bench Press','Push-Ups|Pushups','Barbell Bench Press|Barbell Bench Press - Medium Grip']],
+ pulldown:['Rest 90s','Wide-Grip Lat Pulldown',['Close-Grip Pulldown|Close-Grip Front Lat Pulldown','Assisted Pull-Up|Band Assisted Pull-Up','Straight-Arm Pulldown|Straight-Arm Pulldown']],
+ pullup:['Rest 120s','Pullups',['Band Assisted Pull-Up|Band Assisted Pull-Up','Lat Pulldown|Wide-Grip Lat Pulldown','Chin-Up|Chin-Up']],
+ legcurl:['Rest 60–90s','Seated Leg Curl',['Lying Leg Curl|Lying Leg Curls','Ball Leg Curl|Ball Leg Curl','DB Romanian Deadlift|Romanian Deadlift']],
+ face:['Rest 60s','Face Pull',['Reverse Pec Fly|Reverse Machine Flyes','DB Rear Delt Raise|Seated Bent-Over Rear Delt Raise','Cable Rear Delt Fly|Cable Rear Delt Fly']],
+ pushdown:['Rest 60s','Triceps Pushdown - Rope Attachment',['Overhead Rope Extension|Cable Rope Overhead Triceps Extension','Bar Pushdown|Triceps Pushdown','Bench Dips|Bench Dips']],
+ abs:['Rest 45–60s','Ab Crunch Machine',['Cable Crunch|Cable Crunch','Plank|Plank','Hanging Leg Raise|Hanging Leg Raise']]
+};
+const SLOT={w1_on_a1:'legpress',w1_on_a2:'fly',w1_on_b1:'row',w1_on_b2:'lateral',w1_on_fin:'hammer',w1_off_1:'incline',w1_off_2:'hack',w1_off_3:'pulldown',w1_off_4:'press',w1_off_5:'fly',w1_off_6:'legcurl',w1_off_7:'face',w1_off_8:'lateral',w1_off_9a:'pushdown',w1_off_9b:'curl',w1_off_10:'abs',
+w2_on_a1:'legpress',w2_on_a2:'flypress',w2_on_b1:'dbrow',w2_on_b2:'lateral',w2_on_fin:'pullup',w2_off_1:'incline',w2_off_2:'legpress',w2_off_3:'pullup',w2_off_4:'fly',w2_off_5:'press',w2_off_6:'legcurl',w2_off_7:'face',w2_off_8:'lateral',w2_off_9a:'pushdown',w2_off_9b:'hammer',w2_off_10:'abs'};
+const swaps=()=>state.profile.swaps||(state.profile.swaps={});
+const el=(t,h,c)=>{const e=document.createElement(t);e.innerHTML=h;if(c)e.className=c;return e};
+const BTN='py-2 px-3 rounded-xl bg-[#0d1117] border border-[#30363d] text-xs font-bold';
+const CARD='bg-[#161b22] border border-[#30363d] rounded-2xl p-4 space-y-2';
+
+// ---- overlay ----
+let animId;
+function sheet(title){
+  closeSheet();
+  const o=el('div',`<div class="max-w-lg mx-auto space-y-2"><button class="${BTN}" onclick="closeSheet()">Close</button><h2 class="text-lg font-bold">${esc(title)}</h2><div id="sheetBody" class="space-y-2"></div></div>`);
+  o.id='sheet';o.style.cssText='position:fixed;inset:0;z-index:60;overflow-y:auto;background:#0d1117;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 40px';
+  document.body.appendChild(o);return o.querySelector('#sheetBody');
+}
+function closeSheet(){clearInterval(animId);document.getElementById('sheet')?.remove()}
+
+// ---- demos ----
+let lib=null;
+async function getLib(){return lib||(lib=await (await fetch(BASE+'dist/exercises.json')).json())}
+function findEx(name){
+  const words=s=>new Set(s.toLowerCase().split(/[^a-z]+/).filter(Boolean)),a=words(name);
+  let best=null,score=0;
+  for(const x of lib){
+    if(x.name.toLowerCase()===name.toLowerCase())return x;
+    const b=words(x.name),n=[...a].filter(w=>b.has(w)).length,s=n/(a.size+b.size-n);
+    if(s>score){score=s;best=x}
+  }
+  return score>=.4?best:null;
+}
+async function demo(name){
+  const body=sheet(name);body.textContent='Loading…';
+  try{
+    await getLib();const x=findEx(name);
+    if(!x){body.textContent='No demo found for this one.';return}
+    body.innerHTML=`<p class="text-xs text-[#8b949e]">Demo: ${esc(x.name)}. Muscles: ${esc([...x.primaryMuscles,...x.secondaryMuscles].join(', '))}</p><img crossorigin="anonymous" class="w-full rounded-xl" alt="${esc(x.name)}"><ol class="space-y-2 text-sm">${x.instructions.map((s,i)=>`<li>${i+1}. ${esc(s)}</li>`).join('')}</ol>`;
+    const img=body.querySelector('img');let f=0;
+    img.onerror=()=>img.alt='Picture not saved yet. Open once with signal.';
+    img.src=BASE+'exercises/'+x.images[0];
+    const second=new Image();second.crossOrigin='anonymous';second.src=BASE+'exercises/'+x.images[1];
+    animId=setInterval(()=>{f^=1;img.src=BASE+'exercises/'+x.images[f]},900);
+  }catch(e){body.textContent='Demos need signal the first time.'}
+}
+async function saveDemos(){
+  showToast('Saving demos…');
+  try{
+    await getLib();
+    const names=new Set();Object.values(P).forEach(p=>{names.add(p[1]);p[2].forEach(a=>names.add(a.split('|')[1]))});
+    const urls=[...names].flatMap(n=>findEx(n)?.images||[]).map(i=>BASE+'exercises/'+i);
+    const res=await Promise.all(urls.map(u=>fetch(u).then(r=>r.ok).catch(()=>false)));
+    showToast(`Saved ${res.filter(Boolean).length} of ${urls.length} pictures`);
+  }catch(e){showToast('Connect to signal and try again.',true)}
+}
+
+// ---- swapping ----
+function setSwap(id,i){if(i<0)delete swaps()[id];else swaps()[id]=i;saveState();closeSheet();renderWorkoutTab()}
+function swapSheet(id){
+  const body=sheet('Swap exercise');
+  body.innerHTML=P[SLOT[id]][2].map((a,i)=>{const[n,l]=a.split('|');return `<div class="flex gap-2"><button class="${BTN} flex-1 text-left" onclick="setSwap('${id}',${i})">${esc(n)}</button><button class="${BTN}" onclick="demo('${l}')">Demo</button></div>`}).join('')+`<button class="${BTN} w-full" onclick="setSwap('${id}',-1)">Use the original</button>`;
+}
+const baseRender=renderWorkoutTab;
+renderWorkoutTab=function(){
+  const list=ROUTINES[currentWeek][currentMode];
+  const shown=list.map(ex=>{
+    const i=swaps()[ex.id];if(i===undefined)return ex;
+    return {...ex,id:ex.id+'__'+i,name:ex.name.split(':')[0]+': '+P[SLOT[ex.id]][2][i].split('|')[0],anchor:'',note:'Swapped in'};
+  });
+  ROUTINES[currentWeek][currentMode]=shown;
+  try{baseRender()}finally{ROUTINES[currentWeek][currentMode]=list}
+  [...document.getElementById('exerciseList').children].forEach((card,n)=>{
+    const id=list[n].id,p=P[SLOT[id]],i=swaps()[id];
+    const lname=i===undefined?p[1]:p[2][i].split('|')[1];
+    let rest=p[0];
+    if(currentMode==='on'&&/_(a|b)\d$/.test(id))rest='Rest 60s before the next move';
+    if(/_9a$/.test(id))rest='Superset: go to 9B, then rest 60s';
+    card.children[0].after(el('div',`<p class="text-xs text-[#d29922]">⏱ ${rest}</p><div class="flex gap-2"><button class="${BTN}" onclick="demo('${lname}')">▶ How to</button><button class="${BTN}" onclick="swapSheet('${id}')">⇄ Swap</button></div>`,'space-y-2'));
+  });
+};
+
+// ---- Moves tab ----
+const GROUPS={Chest:['chest'],Back:['lats','middle back','lower back','traps'],Shoulders:['shoulders'],Arms:['biceps','triceps','forearms'],Legs:['quadriceps','hamstrings','glutes','calves','adductors','abductors'],Abs:['abdominals']};
+async function showGroup(g){
+  const box=document.getElementById('moveList');box.textContent='Loading…';
+  try{
+    await getLib();
+    const items=lib.filter(x=>x.category!=='stretching'&&GROUPS[g].includes(x.primaryMuscles[0]));
+    box.innerHTML=items.map(x=>`<button class="${BTN} w-full text-left" data-n="${esc(x.name)}">${esc(x.name)}</button>`).join('');
+    box.querySelectorAll('button').forEach(b=>b.onclick=()=>demo(b.dataset.n));
+  }catch(e){box.textContent='Open this once with signal to load the library.'}
+}
+function myAlternatives(){
+  document.getElementById('moveList').innerHTML=ROUTINES[currentWeek][currentMode].map(ex=>`<button class="${BTN} w-full text-left" onclick="swapSheet('${ex.id}')">${esc(ex.name)}</button>`).join('');
+}
+const moves=el('section',`<div class="${CARD}"><button class="${BTN} w-full" onclick="myAlternatives()">Alternatives for my current session</button><div class="grid grid-cols-3 gap-2">${Object.keys(GROUPS).map(g=>`<button class="${BTN}" onclick="showGroup('${g}')">${g}</button>`).join('')}</div><button class="${BTN} w-full" onclick="saveDemos()">Save my workout demos for offline</button></div><div id="moveList" class="space-y-2"></div>`,'hidden space-y-3');
+moves.id='tab-moves';document.querySelector('main').appendChild(moves);
+const nav=document.querySelector('nav>div');nav.classList.remove('grid-cols-5');nav.style.gridTemplateColumns='repeat(6,minmax(0,1fr))';
+const mb=el('button','<span class="text-base">📖</span><span class="text-[10px]">Moves</span>','flex flex-col items-center justify-center gap-0.5 text-[#8b949e] font-medium');
+mb.id='nav-moves';mb.onclick=()=>switchTab('moves');nav.insertBefore(mb,nav.children[1]);
+const baseSwitch=switchTab;
+switchTab=function(t){
+  baseSwitch(t);
+  moves.classList.toggle('hidden',t!=='moves');
+  mb.classList.toggle('text-[#58a6ff]',t==='moves');mb.classList.toggle('text-[#8b949e]',t!=='moves');
+};
+
+// ---- barcode scan ----
+const scan=el('div',`<h2 class="text-sm font-bold">📷 Scan a packet or tin</h2>
+<label class="${BTN} block text-center">Photograph the barcode<input id="scanFile" type="file" accept="image/*" capture="environment" class="hidden"></label>
+<div class="flex gap-2"><input id="code" inputmode="numeric" placeholder="or type barcode number" class="flex-1 bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2"><button class="${BTN}" onclick="lookup()">Find</button></div><div id="scanOut" class="space-y-2"></div>`,CARD);
+document.getElementById('tab-food').insertBefore(scan,document.getElementById('repeatCard'));
+document.getElementById('scanFile').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;e.target.value='';
+  try{
+    const bmp=await createImageBitmap(f);let code='';
+    for(const max of [1200,800,2000]){
+      const c=document.createElement('canvas'),k=Math.min(1,max/Math.max(bmp.width,bmp.height));
+      c.width=bmp.width*k;c.height=bmp.height*k;c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+      try{code=(await new ZXing.BrowserMultiFormatReader().decodeFromImageUrl(c.toDataURL('image/jpeg'))).getText();break}catch(err){}
+    }
+    if(!code)return showToast('Barcode not read. Get closer, or type the number.',true);
+    document.getElementById('code').value=code;lookup();
+  }catch(err){showToast('Scanner unavailable. Type the number.',true)}
+};
+async function lookup(){
+  const code=document.getElementById('code').value.trim(),out=document.getElementById('scanOut');
+  if(!/^\d{8,14}$/.test(code))return showToast('Enter the digits under the barcode.',true);
+  out.textContent='Looking up…';
+  try{
+    const d=await (await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,brands,nutriments,serving_quantity`)).json();
+    const p=d.product,n=p?.nutriments,k=n?.['energy-kcal_100g'],pr=n?.proteins_100g;
+    if(k===undefined||pr===undefined){out.textContent='No full nutrition data. Use "Add a food" and copy the label.';return}
+    const name=p.product_name||'Scanned food';
+    out.innerHTML=`<p class="text-sm">${esc(name)}: ${Math.round(k)} kcal, ${pr}g protein per 100g. Check it against the label.</p><label class="text-xs block">Grams (or ml) eaten<input id="grams" type="number" value="${+p.serving_quantity||100}" class="w-full bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2"></label><button class="${BTN} w-full">Add to log</button>`;
+    out.querySelector('button').onclick=()=>{const g=+document.getElementById('grams').value;if(!(g>0))return;pushFoodEntry(`${name} (${g}g)`,Math.round(k*g/100),Math.round(pr*g/100));out.innerHTML='';showToast('Added')};
+  }catch(e){out.textContent='Lookup needs signal.'}
+}
+
+// ---- starting weight ----
+const sw=el('div',`<label class="block text-[11px] text-[#8b949e]">Starting weight (kg)<input id="startKg" type="number" step="0.1" class="w-full bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2 text-white"></label><button class="${BTN} w-full">Set starting weight</button>`,'space-y-2');
+document.getElementById('profileHeight').closest('.rounded-2xl').appendChild(sw);
+sw.querySelector('button').onclick=()=>{
+  const v=parseFloat(document.getElementById('startKg').value),d=todayStr();
+  if(!(v>30&&v<300))return showToast('Enter your weight in kg.',true);
+  state.profile.startKg=v;
+  state.weights=state.weights.filter(w=>w.date!==d&&!(w.date==='2026-12-28'&&w.kg===101));
+  state.weights.push({date:d,kg:v});state.weights.sort((a,b)=>a.date.localeCompare(b.date));
+  saveState();renderWeightAndMeasTab();showToast('Starting weight set');
+};
+const baseWeight=renderWeightAndMeasTab;
+renderWeightAndMeasTab=function(){
+  baseWeight();
+  const s=state.profile.startKg;if(!s)return;
+  const cur=state.weights[state.weights.length-1]?.kg??s,lost=s-cur;
+  document.getElementById('statStartWeight').textContent=s.toFixed(1);
+  document.getElementById('statLostWeight').textContent=(lost>=0?'-':'+')+Math.abs(lost).toFixed(1);
+};
+
+// ---- hype: YouTube searches, so links never go dead ----
+[['Ronnie Coleman: yeah buddy','ronnie coleman yeah buddy light weight baby workout'],['David Goggins','david goggins gym motivation'],['SO WHAT ARE YOU WAITING FOR','so what the fuck are you waiting for gym motivation'],['Winter arc','winter arc gym motivation'],['CT Fletcher','ct fletcher motivation'],['Screaming spotters','gym motivation screaming spotter compilation'],['Arnold','arnold schwarzenegger training motivation']]
+.forEach(([title,q])=>HYPE_VIDEOS.push({title,length:'search',url:'https://www.youtube.com/results?search_query='+encodeURIComponent(q)}));
+</script>
 </body>
 </html>
