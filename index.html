@@ -603,7 +603,7 @@ input.text-sm{font-size:16px}
           { id: 'w1_on_a2', name: 'A2: Low-to-High Cable Flyes', sets: 3, minReps: 10, maxReps: 12, target: '10-12', anchor: '', note: 'Backup: Incline DB Flye-to-Press 15kg' },
           { id: 'w1_on_b1', name: 'B1: Standing Dual Cable Rows', sets: 3, minReps: 10, maxReps: 10, target: '10', anchor: '', note: 'Backup: Two-DB Bent-Over Rows 17.5kg' },
           { id: 'w1_on_b2', name: 'B2: DB Lateral Raises', sets: 3, minReps: 12, maxReps: 15, target: '12-15', anchor: '5-6kg', note: '' },
-          { id: 'w1_on_fin', name: 'Optional Finisher: Hammer Curls', sets: 2, minReps: 10, maxReps: 12, target: '10-12', anchor: '10kg', note: '' }
+          { id: 'w1_on_inc', name: 'C: Incline DB Press', sets: 3, minReps: 8, maxReps: 12, target: '8-12', anchor: '20kg', note: '' }
         ],
         off: [
           { id: 'w1_off_1', name: '1: Incline DB Bench Press', sets: 4, minReps: 8, maxReps: 10, target: '8-10', anchor: '20kg', note: '' },
@@ -616,6 +616,8 @@ input.text-sm{font-size:16px}
           { id: 'w1_off_8', name: '8: Lateral Raises', sets: 3, minReps: 12, maxReps: 15, target: '12-15', anchor: '5-6kg', note: '' },
           { id: 'w1_off_9a', name: '9A: Cable Triceps Rope Pushdowns', sets: 3, minReps: 10, maxReps: 12, target: '10-12', anchor: '47', note: '' },
           { id: 'w1_off_9b', name: '9B: Standing Cable Bicep Curls', sets: 3, minReps: 10, maxReps: 12, target: '10-12', anchor: 'strict', note: '' },
+          { id: 'w1_off_ext', name: 'Hips: 45° Back Extension', sets: 3, minReps: 8, maxReps: 12, target: '8-12', anchor: '', note: '' },
+          { id: 'w1_off_calf', name: 'Calves: Calf Raise', sets: 3, minReps: 10, maxReps: 15, target: '10-15', anchor: '', note: '' },
           { id: 'w1_off_10', name: '10: Ab Crunch Machine', sets: 3, minReps: 10, maxReps: 15, target: '10-15', anchor: '', note: '' }
         ]
       },
@@ -625,7 +627,7 @@ input.text-sm{font-size:16px}
           { id: 'w2_on_a2', name: 'A2: Incline DB Flye-to-Press', sets: 3, minReps: 10, maxReps: 10, target: '10', anchor: '15kg', note: '' },
           { id: 'w2_on_b1', name: 'B1: Two-DB Bent-Over Rows', sets: 3, minReps: 10, maxReps: 10, target: '10', anchor: '17.5kg', note: '' },
           { id: 'w2_on_b2', name: 'B2: Cable/DB Lateral Raises', sets: 3, minReps: 12, maxReps: 15, target: '12-15', anchor: '5-6kg', note: '' },
-          { id: 'w2_on_fin', name: 'Optional Finisher: Pull-Ups / Assisted / Negatives', sets: 2, minReps: 6, maxReps: 10, target: '1-2 RIR', anchor: '', note: '' }
+          { id: 'w2_on_inc', name: 'C: Incline DB Press', sets: 3, minReps: 8, maxReps: 12, target: '8-12', anchor: '20kg', note: '' }
         ],
         off: [
           { id: 'w2_off_1', name: '1: Incline DB Bench Press', sets: 4, minReps: 8, maxReps: 10, target: '8-10', anchor: '20kg', note: '' },
@@ -638,6 +640,8 @@ input.text-sm{font-size:16px}
           { id: 'w2_off_8', name: '8: Single-Arm Cable Lateral Raises', sets: 3, minReps: 12, maxReps: 15, target: '12-15', anchor: '', note: '' },
           { id: 'w2_off_9a', name: '9A: Overhead Cable Triceps Extensions', sets: 3, minReps: 10, maxReps: 12, target: '10-12', anchor: '', note: '' },
           { id: 'w2_off_9b', name: '9B: Cable Hammer/EZ Curls', sets: 3, minReps: 10, maxReps: 12, target: '10-12', anchor: '', note: '' },
+          { id: 'w2_off_ext', name: 'Hips: 45° Back Extension', sets: 3, minReps: 8, maxReps: 12, target: '8-12', anchor: '', note: '' },
+          { id: 'w2_off_calf', name: 'Calves: Calf Raise', sets: 3, minReps: 10, maxReps: 15, target: '10-15', anchor: '', note: '' },
           { id: 'w2_off_10', name: '10: Ab Crunch Machine', sets: 3, minReps: 10, maxReps: 15, target: '10-15', anchor: '', note: '' }
         ]
       }
@@ -1506,7 +1510,9 @@ const P={
  pushdown:['Rest 60s','Triceps Pushdown - Rope Attachment',['Overhead Rope Extension|Cable Rope Overhead Triceps Extension','Bar Pushdown|Triceps Pushdown','Bench Dips|Bench Dips']],
  abs:['Rest 45–60s','Ab Crunch Machine',['Cable Crunch|Cable Crunch','Plank|Plank','Hanging Leg Raise|Hanging Leg Raise']]
 };
-const SLOT={w1_on_a1:'legpress',w1_on_a2:'fly',w1_on_b1:'row',w1_on_b2:'lateral',w1_on_fin:'hammer',w1_off_1:'incline',w1_off_2:'hack',w1_off_3:'pulldown',w1_off_4:'press',w1_off_5:'fly',w1_off_6:'legcurl',w1_off_7:'face',w1_off_8:'lateral',w1_off_9a:'pushdown',w1_off_9b:'curl',w1_off_10:'abs',
+P.ext=['Rest 90s','Hyperextensions (Back Extensions)',['Reverse Hyper|Reverse Hyperextension','Cable Pull-Through|Pull Through']];
+P.calf=['Rest 60s','Standing Calf Raises',['Seated Calf Raise|Seated Calf Raise','Leg Press Calf Raise|Calf Press On The Leg Press Machine']];
+const SLOT={w1_on_inc:'incline',w2_on_inc:'incline',w1_off_ext:'ext',w2_off_ext:'ext',w1_off_calf:'calf',w2_off_calf:'calf',w1_on_a1:'legpress',w1_on_a2:'fly',w1_on_b1:'row',w1_on_b2:'lateral',w1_on_fin:'hammer',w1_off_1:'incline',w1_off_2:'hack',w1_off_3:'pulldown',w1_off_4:'press',w1_off_5:'fly',w1_off_6:'legcurl',w1_off_7:'face',w1_off_8:'lateral',w1_off_9a:'pushdown',w1_off_9b:'curl',w1_off_10:'abs',
 w2_on_a1:'legpress',w2_on_a2:'flypress',w2_on_b1:'dbrow',w2_on_b2:'lateral',w2_on_fin:'pullup',w2_off_1:'incline',w2_off_2:'legpress',w2_off_3:'pullup',w2_off_4:'fly',w2_off_5:'press',w2_off_6:'legcurl',w2_off_7:'face',w2_off_8:'lateral',w2_off_9a:'pushdown',w2_off_9b:'hammer',w2_off_10:'abs'};
 const swaps=()=>state.profile.swaps||(state.profile.swaps={});
 const el=(t,h,c)=>{const e=document.createElement(t);e.innerHTML=h;if(c)e.className=c;return e};
@@ -1581,9 +1587,58 @@ renderWorkoutTab=function(){
     let rest=p[0];
     if(currentMode==='on'&&/_(a|b)\d$/.test(id))rest='Rest 60s before the next move';
     if(/_9a$/.test(id))rest='Superset: go to 9B, then rest 60s';
+    if(/_on_inc$/.test(id))rest='Rest 60–90s';
     card.children[0].after(el('div',`<p class="text-xs text-[#d29922]">⏱ ${rest}</p><div class="flex gap-2"><button class="${BTN}" onclick="demo('${lname}')">▶ How to</button><button class="${BTN}" onclick="swapSheet('${id}')">⇄ Swap</button></div>`,'space-y-2'));
   });
 };
+
+// ---- off-shift cardio ----
+const withSwaps=renderWorkoutTab;
+renderWorkoutTab=function(){
+  withSwaps();
+  if(currentMode!=='off')return;
+  const d=document.getElementById('workoutDate').value,c=state.workouts[d]?._cardio||{};
+  const card=el('div',`<h3 class="text-sm font-bold">Cardio after weights (20–30 min)</h3><p class="text-xs text-[#8b949e]">Pick one: skipping, 10 rounds of 1 min on and 1 min off. Boxing bag, 6–8 rounds of 2 min with 1 min rest. Or a brisk or incline walk.</p><p class="text-xs text-[#d29922]">Then walk more to reach about 8,000 steps today.</p><div class="grid grid-cols-2 gap-2"><label class="text-xs">Cardio minutes<input data-k="min" type="number" value="${esc(c.min)}" class="w-full bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2"></label><label class="text-xs">Steps today<input data-k="steps" type="number" value="${esc(c.steps)}" class="w-full bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2"></label></div>`,CARD);
+  card.querySelectorAll('input').forEach(i=>i.oninput=()=>{const day=state.workouts[d]||(state.workouts[d]={});(day._cardio||(day._cardio={}))[i.dataset.k]=i.value;saveState()});
+  document.getElementById('exerciseList').appendChild(card);
+};
+
+// ---- 28-day shift rota (stored only on this phone, in state.profile.rota) ----
+let rotaDate='';
+const beforeRota=renderWorkoutTab;
+renderWorkoutTab=function(){
+  const d=document.getElementById('workoutDate').value,r=state.profile.rota;
+  if(r&&d&&d!==rotaDate){
+    rotaDate=d;
+    const n=Math.round((Date.parse(d)-Date.parse(r.start))/86400000);
+    currentMode=r.days[((n%28)+28)%28]==='1'?'on':'off';
+    updateWorkoutToggles();
+  }
+  beforeRota();
+};
+const rc=el('div',`<h2 class="text-sm font-bold">My 28-day shift rota</h2><label class="block text-xs">First day of the rota<input id="rotaStart" type="date" class="w-full bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2"></label><p class="text-xs text-[#8b949e]">Tap every On shift day so it turns red.</p><div id="rotaGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px"></div><button id="rotaSave" class="${BTN} w-full">Save rota</button>`,CARD);
+document.getElementById('tab-backup').prepend(rc);
+let days=Array(28).fill('0');
+function drawRota(){
+  const start=document.getElementById('rotaStart').value,grid=document.getElementById('rotaGrid');
+  grid.innerHTML='';
+  days.forEach((v,i)=>{
+    const date=start?new Date(Date.parse(start)+i*86400000):null;
+    const b=el('button',date?date.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',timeZone:'UTC'}):i+1,'rounded-lg border border-[#30363d] text-[11px] py-2');
+    b.style.background=v==='1'?'#c62828':'transparent';
+    b.onclick=()=>{days[i]=v==='1'?'0':'1';drawRota()};
+    grid.appendChild(b);
+  });
+}
+document.getElementById('rotaStart').onchange=drawRota;
+function fillRota(){const r=state.profile.rota;if(r){document.getElementById('rotaStart').value=r.start;days=r.days.split('')}drawRota()}
+document.getElementById('rotaSave').onclick=()=>{
+  const start=document.getElementById('rotaStart').value;
+  if(!start||!days.includes('1'))return showToast('Pick the first day and tap your On days.',true);
+  state.profile.rota={start,days:days.join('')};saveState();rotaDate='';renderWorkoutTab();showToast('Rota saved');
+};
+const beforeFill=fillProfile;
+fillProfile=function(){beforeFill();fillRota()};
 
 // ---- Moves tab ----
 const GROUPS={Chest:['chest'],Back:['lats','middle back','lower back','traps'],Shoulders:['shoulders'],Arms:['biceps','triceps','forearms'],Legs:['quadriceps','hamstrings','glutes','calves','adductors','abductors'],Abs:['abdominals']};
